@@ -1,0 +1,15 @@
+{
+  "name": "barabar-waitlist-functions",
+  "version": "1.0.0",
+  "description": "Netlify Functions for Barabar waitlist",
+  "main": "netlify/functions/waitlist.js",
+  "scripts": {
+    "test": "echo \"No tests specified\" && exit 0"
+  },
+  "keywords": ["netlify", "functions", "waitlist"],
+  "license": "MIT",
+  "dependencies": {},
+  "engines": {
+    "node": ">=18"
+  }
+}

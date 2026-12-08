@@ -1,6 +1,6 @@
 /**
- * Barabar waitlist — form submission to Google Sheets
- * No framework, no build step, no trackers.
+ * Barabar waitlist — form submission via Netlify Function proxy
+ * Security: CSRF protection, rate limiting, input validation server-side
  */
 
 (() => {
@@ -9,7 +9,13 @@
   // ============================================================
   // Configuration
   // ============================================================
-  const FORM_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwDgGDHuB-LyFUUsShIRIQMqgNPkUchmk_YXtiNiGTdTX-n0nnaKyE1tYwFGgKnHXvStw/exec';
+  const API_BASE = '/.netlify/functions/waitlist';
+
+  // ============================================================
+  // State
+  // ============================================================
+  let csrfToken = null;
+  let sessionId = null;
 
   // ============================================================
   // DOM Elements
@@ -26,6 +32,33 @@
   const $ = (sel, ctx = document) => ctx.querySelector(sel);
   const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
 
+  async function fetchCSRFToken() {
+    try {
+      const res = await fetch(`${API_BASE}/csrf`, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' }
+      });
+      if (!res.ok) throw new Error('CSRF fetch failed');
+      const data = await res.json();
+      csrfToken = data.csrfToken;
+      sessionId = res.headers.get('X-Session-ID');
+      return true;
+    } catch (err) {
+      console.error('CSRF token fetch failed:', err);
+      return false;
+    }
+  }
+
+  function setAuthHeaders(headers = {}) {
+    return {
+      ...headers,
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': csrfToken || '',
+      'X-Session-ID': sessionId || ''
+    };
+  }
+
   // ============================================================
   // Event Handlers
   // ============================================================
@@ -34,7 +67,7 @@
   waitlistForm.addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    // Honeypot check
+    // Honeypot check (client-side fast fail)
     if ($('#honeypot', waitlistForm).checked) {
       waitlistHelp.textContent = 'Something went wrong. Please try again.';
       waitlistHelp.style.color = 'var(--color-error)';
@@ -72,50 +105,71 @@
       return;
     }
 
+    // Ensure we have CSRF token
+    if (!csrfToken) {
+      const gotToken = await fetchCSRFToken();
+      if (!gotToken) {
+        waitlistHelp.textContent = 'Security token unavailable. Please refresh and try again.';
+        waitlistHelp.style.color = 'var(--color-error)';
+        return;
+      }
+    }
+
     // Disable submit
     wlSubmit.disabled = true;
     wlSubmit.setAttribute('aria-busy', 'true');
     wlSubmit.textContent = 'Joining…';
     waitlistHelp.textContent = '';
 
-    // Build URLSearchParams with exact fields required
-    const params = new URLSearchParams();
-    params.append('email', email);
-    params.append('city', city);
-    params.append('identity', identity);
-    params.append('passed', 'true');
-    params.append('adult', 'true');
-    params.append('consent', 'true');
-    params.append('website', ''); // honeypot
+    // Build payload
+    const payload = {
+      email: email.toLowerCase(),
+      city,
+      identity,
+      passed: true,
+      adult: true,
+      consent: true,
+      website: '' // honeypot
+    };
 
     try {
-      // Read JSON response, require ok:true
-      const res = await fetch(FORM_ENDPOINT, {
+      const res = await fetch(`${API_BASE}/submit`, {
         method: 'POST',
-        redirect: 'follow',
-        body: params,
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+        headers: setAuthHeaders(),
+        body: JSON.stringify(payload)
       });
+
       let ok = false;
+      let errorMsg = 'That did not go through. Try again in a minute.';
       try {
         const data = await res.json();
         ok = data?.ok === true;
+        if (data.error) errorMsg = data.error;
       } catch {
-        ok = false;
+        ok = res.ok;
       }
-      if (ok) {
+
+      // Handle rate limit
+      if (res.status === 429) {
+        const retryAfter = res.headers.get('Retry-After') || '60';
+        waitlistHelp.textContent = `Too many attempts. Please wait ${retryAfter} seconds.`;
+        waitlistHelp.style.color = 'var(--color-error)';
+      } else if (res.status === 403) {
+        // CSRF expired, try to refresh once
+        waitlistHelp.textContent = 'Session expired. Please refresh the page.';
+        waitlistHelp.style.color = 'var(--color-error)';
+      } else if (ok) {
         waitlistHelp.textContent = `Thanks. The invite goes to ${email}.`;
         waitlistHelp.style.color = 'var(--color-success)';
         waitlistForm.reset();
         wlSubmit.hidden = true;
       } else {
-        // Non-2xx or JSON not {ok:true} — retry, keep form filled
-        waitlistHelp.textContent = 'That did not go through. Try again in a minute.';
+        waitlistHelp.textContent = errorMsg;
         waitlistHelp.style.color = 'var(--color-error)';
       }
     } catch (err) {
-      // Network error — retry, keep form filled
-      waitlistHelp.textContent = 'That did not go through. Try again in a minute.';
+      console.error('Submission error:', err);
+      waitlistHelp.textContent = 'Network error. Please check your connection and try again.';
       waitlistHelp.style.color = 'var(--color-error)';
     } finally {
       wlSubmit.disabled = false;
@@ -136,6 +190,13 @@
     wlCity.removeAttribute('aria-describedby');
     waitlistHelp.textContent = '';
   });
+
+  // Pre-fetch CSRF token on page load
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', fetchCSRFToken);
+  } else {
+    fetchCSRFToken();
+  }
 
   // Smooth scroll for anchor links
   document.querySelectorAll('a[href^="#"]').forEach(anchor => {
@@ -167,18 +228,4 @@
   });
 
   document.querySelectorAll('[data-reveal]').forEach(el => revealObserver.observe(el));
-
-  // ============================================================
-  // Initialize
-  // ============================================================
-  function init() {
-    // Nothing to init for simple waitlist form
-  }
-
-  // Start
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
 })();

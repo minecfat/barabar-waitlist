@@ -1,0 +1,36 @@
+# Netlify configuration for Barabar waitlist
+
+[build]
+  # No build command needed - static site
+  command = "echo 'Static site - no build required'"
+  publish = "."
+
+[[headers]]
+  # Security headers for all pages
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://script.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+
+[[headers]]
+  # Additional headers for API functions
+  for = "/.netlify/functions/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+
+[[redirects]]
+  # Ensure clean URLs for functions
+  from = "/api/waitlist/*"
+  to = "/.netlify/functions/waitlist/:splat"
+  status = 200
+
+[functions]
+  # Function configuration
+  node_bundler = "esbuild"
+  included_files = ["netlify/functions/**/*"]
+  external_node_modules = ["crypto"]
