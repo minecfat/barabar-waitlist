@@ -1,13 +1,6 @@
 /**
  * Netlify Function: Secure waitlist submission proxy
- * 
- * Security features:
- * - Hides Google Apps Script endpoint from client
- * - Rate limiting (per IP, per session)
- * - Input validation & sanitization
- * - CSRF token validation
- * - Honeypot verification
- * - Request signing with shared secret
+ * Compatible with Netlify Functions v1 (exports.handler)
  */
 
 const CRYPTO = require('crypto');
@@ -28,9 +21,33 @@ const csrfTokenStore = new Map();
 // ============================================================
 // Utilities
 // ============================================================
+
+/**
+ * Case-insensitive header getter.
+ * Works with both plain objects (Netlify v1) and Headers instances (v2/Web API).
+ */
+function getHeader(headers, name) {
+  if (!headers) return undefined;
+  const lowerName = name.toLowerCase();
+  // Plain object (Netlify v1)
+  if (typeof headers === 'object' && !headers.get) {
+    for (const key of Object.keys(headers)) {
+      if (key.toLowerCase() === lowerName) {
+        return headers[key];
+      }
+    }
+    return undefined;
+  }
+  // Headers instance (v2/Web API)
+  if (typeof headers.get === 'function') {
+    return headers.get(name);
+  }
+  return undefined;
+}
+
 function getClientIP(event) {
-  return event.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-         event.headers.get('x-real-ip') ||
+  return getHeader(event.headers, 'x-forwarded-for')?.split(',')[0]?.trim() ||
+         getHeader(event.headers, 'x-real-ip') ||
          'unknown';
 }
 
@@ -114,7 +131,7 @@ setInterval(cleanupStores, 10 * 60 * 1000);
 
 // GET /api/waitlist/csrf - Generate CSRF token
 async function handleGetCSRF(event) {
-  const sessionId = event.headers.get('x-session-id') || CRYPTO.randomBytes(16).toString('hex');
+  const sessionId = getHeader(event.headers, 'x-session-id') || CRYPTO.randomBytes(16).toString('hex');
   const token = generateCSRFToken();
   const hashed = hashToken(token);
   
@@ -169,8 +186,8 @@ async function handleSubmit(event) {
   }
   
   // CSRF validation
-  const sessionId = event.headers.get('x-session-id');
-  const csrfToken = event.headers.get('x-csrf-token');
+  const sessionId = getHeader(event.headers, 'x-session-id');
+  const csrfToken = getHeader(event.headers, 'x-csrf-token');
   
   if (!sessionId || !csrfToken || !verifyCSRFToken(sessionId, csrfToken)) {
     return {
@@ -296,7 +313,7 @@ async function handleSubmit(event) {
 }
 
 // ============================================================
-// Main handler
+// Main handler (Netlify Functions v1)
 // ============================================================
 exports.handler = async function(event, context) {
   // CORS headers
@@ -326,6 +343,7 @@ exports.handler = async function(event, context) {
   }
   
   try {
+    // Netlify v1: event.path is the full path including function prefix
     const path = event.path.replace('/.netlify/functions/waitlist', '');
     
     if (event.httpMethod === 'GET' && path === '/csrf') {
