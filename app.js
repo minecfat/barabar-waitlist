@@ -194,18 +194,36 @@
         waitlistSection.hidden = false;
         waitlistSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 400);
+      // Ensure nav CTA is visible
+      if (navCta) navCta.closest('.nav').removeAttribute('data-hidden');
     } else {
       qResult.className = 'q-result failed';
       let message = "Thanks for being honest. ";
       if (hardGateFailed) {
-        message += "Barabar is for people who are certain they don’t want children: now or ever. Since that’s not you, this isn’t the right place. We wish you well.";
+        message += "Barabar is for people who are certain they don’t want children — now or ever. Since that’s not you, this isn’t the right place. We wish you well.";
       } else if (dealBreakerCount >= MAX_DEAL_BREAKERS) {
         message += `Your answers showed ${dealBreakerCount} fundamental misalignments on things we screen for: household labour, boundaries, conflict, safety, or emotional work. Barabar matches people who already agree on these.`;
       }
       qResult.innerHTML = `
         <h3 class="q-result__title">Not a match, and that’s okay.</h3>
         <p class="q-result__text">${message}</p>
+        <div class="q-result__actions">
+          <button type="button" class="btn btn--card q-restart">Start over</button>
+        </div>
       `;
+      // Wire up restart button
+      $('.q-restart', qResult).addEventListener('click', () => {
+        sessionStorage.removeItem('barabar_answers');
+        questionnaireForm.hidden = false;
+        qProgressBar.hidden = false;
+        qResult.hidden = true;
+        qResult.className = 'q-result';
+        showScreen(1);
+        // Show nav CTA again
+        if (navCta) navCta.closest('.nav').removeAttribute('data-hidden');
+      });
+      // Hide nav CTA when failed
+      if (navCta) navCta.closest('.nav').setAttribute('data-hidden', '');
     }
   }
 
@@ -417,6 +435,12 @@
       } catch (e) {
         // Ignore corrupted storage
       }
+    }
+    // Ensure nav CTA visibility matches state
+    if (qResult.hidden === false && qResult.classList.contains('failed')) {
+      if (navCta) navCta.closest('.nav').setAttribute('data-hidden', '');
+    } else {
+      if (navCta) navCta.closest('.nav').removeAttribute('data-hidden');
     }
 
     // Save answers on change
