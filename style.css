@@ -430,6 +430,12 @@
   font-size: var(--text-sm);
   color: var(--color-muted);
 }
+.signup__note {
+  margin-top: var(--space-md);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  line-height: 1.5;
+}
 
 /* FAQ */
 .faq {

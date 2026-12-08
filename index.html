@@ -43,7 +43,7 @@
           <div class="hero__actions">
             <a class="btn btn--ink" href="#questionnaire" data-hero-cta>Start the questionnaire</a>
           </div>
-          <p class="hero__note">Takes about three minutes. No answers are stored unless you pass and join the waitlist.</p>
+          <p class="hero__note">Your answers stay in your browser.</p>
         </div>
         <figure class="hero__visual stock" data-slot="hero" data-alt="A cotton index card on a felt desk, titled &quot;Values Screen&quot; with seven lined rows waiting to be filled" style="--aspect: 4 / 5;">
           <figcaption class="visually-hidden">The questionnaire as a cotton record card on the desk</figcaption>
@@ -263,13 +263,15 @@
             </div>
             <div class="signup__checkbox">
               <input type="checkbox" id="wl-consent" name="consent" value="true" required>
-              <label for="wl-consent">I consent to Barabar storing my email and city for waitlist purposes, as described in the <a href="#privacy">privacy note</a></label>
+              <label for="wl-consent">I agree to this.</label>
             </div>
           </fieldset>
 
           <div class="signup__row">
             <button type="submit" class="btn btn--ink" id="wl-submit">Join the waitlist</button>
           </div>
+
+          <p class="signup__note">We store your email, city and optional identity answer only to invite you. Your questionnaire answers are never stored.</p>
 
           <p class="signup__help" id="wl-help" aria-live="polite"></p>
         </form>
@@ -292,11 +294,7 @@
           </div>
           <div class="faq__item" data-reveal data-reveal-delay="9">
             <dt class="faq__q">What happens to my data?</dt>
-            <dd class="faq__a">Your questionnaire answers are never stored; they’re judged in your browser and discarded. If you pass and join the waitlist, we store only your email, city, and optional identity field. You can ask for deletion anytime by emailing <a href="mailto:privacy@barabar.app">privacy@barabar.app</a>.</dd>
-          </div>
-          <div class="faq__item" data-reveal data-reveal-delay="10">
-            <dt class="faq__q">What about India’s DPDP Act?</dt>
-            <dd class="faq__a">We comply. Minimal data, clear purpose, no sharing, right to erasure. The questionnaire runs client-side so answers never leave your device unless you choose to join the waitlist.</dd>
+            <dd class="faq__a">Your questionnaire answers are never stored; they’re judged in your browser and discarded. If you pass and join the waitlist, we store only your email, city, and optional identity field.</dd>
           </div>
         </dl>
       </div>
@@ -304,7 +302,7 @@
 
   </main>
 
-  <footer class="footer" id="privacy" role="contentinfo">
+  <footer class="footer" role="contentinfo">
     <div class="container footer__in">
       <div class="footer__brand">
         <a class="brand" href="#top" aria-label="Barabar, back to the top">
@@ -316,9 +314,8 @@
       <nav class="footer__nav" aria-label="Footer links">
         <a href="#questionnaire">Questionnaire</a>
         <a href="#faq">Questions</a>
-        <a href="mailto:grievance@barabar.app">Grievance contact</a>
       </nav>
-      <p class="footer__legal">Barabar is a waitlist. No app exists yet. <a href="mailto:privacy@barabar.app">Privacy</a> · <a href="mailto:grievance@barabar.app">Grievance</a></p>
+      <p class="footer__legal">Barabar is a waitlist. No app exists yet.</p>
     </div>
   </footer>
 
