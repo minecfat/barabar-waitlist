@@ -10,7 +10,7 @@
   // ============================================================
   // Configuration
   // ============================================================
-  const FORM_ENDPOINT = 'PASTE_ENDPOINT_HERE'; // Replace with your actual endpoint
+  const FORM_ENDPOINT = '/'; // Netlify Forms receives the waitlist submission
 
   // Questionnaire configuration
   const QUESTIONS = [
@@ -306,33 +306,28 @@
     wlSubmit.textContent = 'Joining…';
     waitlistHelp.textContent = '';
 
-    const formData = new FormData();
+    const formData = new URLSearchParams();
+    formData.append('form-name', 'waitlist');
     formData.append('email', email);
     formData.append('city', city);
     formData.append('passed', 'true');
     if (identity) formData.append('identity', identity);
 
     try {
-      if (!FORM_ENDPOINT || FORM_ENDPOINT === 'PASTE_ENDPOINT_HERE') {
-        // No endpoint configured — demo mode
-        await new Promise(r => setTimeout(r, 800));
-        waitlistHelp.textContent = 'Nothing was sent: this form is not connected yet. Replace FORM_ENDPOINT in app.js.';
-        waitlistHelp.style.color = 'var(--color-muted)';
+      const res = await fetch(FORM_ENDPOINT, {
+        method: 'POST',
+        body: formData.toString(),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+      });
+      if (res.ok) {
+        waitlistHelp.textContent = `Thanks. The invite goes to ${email}.`;
+        waitlistHelp.style.color = 'var(--color-success)';
+        waitlistForm.reset();
+        wlSubmit.hidden = true;
+        try { sessionStorage.removeItem('barabar_answers'); } catch (_) {}
       } else {
-        const res = await fetch(FORM_ENDPOINT, {
-          method: 'POST',
-          body: formData,
-          headers: { 'Accept': 'application/json' }
-        });
-        if (res.ok) {
-          waitlistHelp.textContent = `Thanks. The invite goes to ${email}.`;
-          waitlistHelp.style.color = 'var(--color-success)';
-          waitlistForm.reset();
-          wlSubmit.hidden = true;
-        } else {
-          waitlistHelp.textContent = 'That did not go through. Try again in a minute.';
-          waitlistHelp.style.color = 'var(--color-error)';
-        }
+        waitlistHelp.textContent = 'That did not go through. Try again in a minute.';
+        waitlistHelp.style.color = 'var(--color-error)';
       }
     } catch (err) {
       waitlistHelp.textContent = 'That did not go through. Try again in a minute.';
@@ -419,12 +414,6 @@
       }
     });
 
-    // Clear sessionStorage on successful waitlist submit
-    waitlistForm.addEventListener('submit', () => {
-      if (wlHelp.textContent.includes('Thanks')) {
-        sessionStorage.removeItem('barabar_answers');
-      }
-    });
   }
 
   // Start

@@ -234,7 +234,8 @@
           <p class="lead">You passed the screen. Now we need a way to reach you.</p>
         </div>
 
-        <form class="signup waitlist-form" id="waitlist-form" data-endpoint="" novalidate>
+        <form class="signup waitlist-form" id="waitlist-form" name="waitlist" method="POST" data-netlify="true" netlify-honeypot="honeypot" novalidate>
+          <input type="hidden" name="form-name" value="waitlist">
           <input type="hidden" name="passed" value="true">
           <input type="hidden" name="city" value="Bangalore" id="wl-city">
           <input type="checkbox" name="honeypot" id="honeypot" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">
