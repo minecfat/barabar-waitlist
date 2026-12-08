@@ -1,5 +1,5 @@
 /* Hallmark · shape: Index-First · genre: modern-minimal · theme: Coral (by request) · job: subscribe · draw: 7f3a2c
- * hero: Stage · nav: edge-aligned · footer: mast · imagery: none · signature: the questionnaire as a cotton record card on the desk
+ * hero: Stage · nav: edge-aligned · footer: mast · imagery: none · signature: the waitlist form as a cotton record card on the desk
  * axes: light/grotesk-sans/warm · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, hero visual is a built sample not a real screenshot; led with the record card as the signature instead of a generic headline */
 @import url("./tokens.css");
@@ -191,7 +191,7 @@
   pointer-events: none;
 }
 .hero__visual::after {
-  content: "Values Screen";
+  content: "Waitlist";
   font-family: var(--font-display);
   font-weight: var(--display-weight);
   font-size: var(--text-lg);
@@ -215,7 +215,7 @@
   color: var(--color-ink-2);
 }
 
-h1, h2, h3, .q-title {
+h1, h2, h3 {
   hyphens: auto;
 }
 
@@ -259,122 +259,6 @@ h1, h2, h3, .q-title {
   line-height: 1.6;
   color: var(--color-print);
   opacity: 0.9;
-}
-
-/* Questionnaire */
-.sec--questionnaire {
-  padding-bottom: var(--space-4xl);
-}
-.q-progress {
-  margin-bottom: var(--space-2xl);
-  padding: var(--space-lg);
-  background: var(--color-paper-2);
-  border-radius: var(--radius-card);
-}
-.q-progress__track {
-  height: 6px;
-  background: var(--color-rule);
-  border-radius: var(--radius-pill);
-  overflow: hidden;
-  margin-bottom: var(--space-xs);
-}
-.q-progress__fill {
-  height: 100%;
-  background: var(--color-accent);
-  border-radius: var(--radius-pill);
-  transform-origin: left center;
-  transform: scaleX(0);
-  transition: transform var(--dur-short) var(--ease-out);
-}
-.q-progress__label {
-  font-size: var(--text-sm);
-  text-align: right;
-  font-family: var(--font-outlier);
-  font-variant-numeric: tabular-nums;
-}
-.questionnaire {
-  max-width: 48ch;
-}
-.q-screen {
-  padding: var(--space-2xl);
-  background: var(--color-cotton);
-  background-image: linear-gradient(100deg, var(--color-cotton), transparent 45%), var(--tex-cotton);
-  color: var(--color-print);
-  box-shadow: var(--edge-stock), var(--cast-stock);
-  border-radius: var(--radius-card);
-}
-.q-title {
-  font-size: var(--text-section);
-  line-height: 1.1;
-  margin-bottom: var(--space-xl);
-  color: var(--color-print);
-}
-.seg {
-  display: grid;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-xl);
-}
-.seg label {
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  padding: 0 var(--space-md);
-  border: var(--rule-hair) solid var(--color-rule-2);
-  background: var(--color-paper);
-  color: var(--color-print);
-  cursor: pointer;
-  border-radius: var(--radius-input);
-  font-weight: 500;
-  transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
-}
-.seg input:checked + label {
-  background: var(--color-board);
-  color: var(--color-board-type);
-  border-color: var(--color-board);
-  box-shadow: var(--press-groove);
-}
-.seg input:focus-visible + label {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-.seg input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-}
-.q-nav {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-md);
-}
-.q-result {
-  margin-top: var(--space-2xl);
-  padding: var(--space-xl);
-  background: var(--color-paper-2);
-  border: var(--rule-hair) solid var(--color-rule);
-  border-radius: var(--radius-card);
-  text-align: center;
-}
-.q-result.passed {
-  border: 2px solid var(--color-accent);
-}
-.q-result.failed {
-  border: 2px solid var(--color-accent-2);
-}
-.q-result__title {
-  font-size: var(--text-section);
-  margin-bottom: var(--space-md);
-}
-.q-result__text {
-  margin-bottom: var(--space-lg);
-  line-height: 1.6;
-}
-.q-result__actions {
-  display: flex;
-  justify-content: center;
-  gap: var(--space-md);
-  flex-wrap: wrap;
 }
 
 /* Waitlist form */
@@ -463,32 +347,6 @@ h1, h2, h3, .q-title {
   font-size: var(--text-sm);
   color: var(--color-muted);
   line-height: 1.5;
-}
-
-/* FAQ */
-.faq {
-  display: grid;
-  gap: var(--space-lg);
-  max-width: 65ch;
-}
-.faq__item {
-  padding: var(--space-lg);
-  background: var(--color-paper-2);
-  border-radius: var(--radius-card);
-}
-.faq__q {
-  font-family: var(--font-display);
-  font-weight: var(--display-weight);
-  font-size: var(--text-title);
-  line-height: 1.2;
-  margin-bottom: var(--space-md);
-}
-.faq__a {
-  line-height: 1.6;
-  color: var(--color-print);
-}
-.faq__a a {
-  text-underline-offset: 0.12em;
 }
 
 /* Footer — Mast */
@@ -627,9 +485,6 @@ h1, h2, h3, .q-title {
   }
   .hero__visual {
     min-height: 280px;
-  }
-  .q-title {
-    font-size: var(--text-title);
   }
   .step__num {
     font-size: clamp(2.5rem, 5vw, 3.5rem);
