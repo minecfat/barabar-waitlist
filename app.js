@@ -10,7 +10,7 @@
   // ============================================================
   // Configuration
   // ============================================================
-  const FORM_ENDPOINT = '/'; // Netlify Forms receives the waitlist submission
+  const FORM_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwDgGDHuB-LyFUUsShIRIQMqgNPkUchmk_YXtiNiGTdTX-n0nnaKyE1tYwFGgKnHXvStw/exec';
 
   // Questionnaire configuration
   const QUESTIONS = [
@@ -306,30 +306,44 @@
     wlSubmit.textContent = 'Joining…';
     waitlistHelp.textContent = '';
 
-    const formData = new URLSearchParams();
-    formData.append('form-name', 'waitlist');
-    formData.append('email', email);
-    formData.append('city', city);
-    formData.append('passed', 'true');
-    if (identity) formData.append('identity', identity);
+    // Build URLSearchParams with exact fields required
+    const params = new URLSearchParams();
+    params.append('email', email);
+    params.append('city', city);
+    params.append('identity', identity);
+    params.append('passed', 'true');
+    params.append('adult', 'true');
+    params.append('consent', 'true');
+    params.append('website', ''); // honeypot
 
     try {
+      // No no-cors: read JSON response, require ok:true
       const res = await fetch(FORM_ENDPOINT, {
         method: 'POST',
-        body: formData.toString(),
+        redirect: 'follow',
+        body: params,
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
       });
-      if (res.ok) {
+      let ok = false;
+      try {
+        const data = await res.json();
+        ok = data?.ok === true;
+      } catch {
+        ok = false;
+      }
+      if (ok) {
         waitlistHelp.textContent = `Thanks. The invite goes to ${email}.`;
         waitlistHelp.style.color = 'var(--color-success)';
         waitlistForm.reset();
         wlSubmit.hidden = true;
         try { sessionStorage.removeItem('barabar_answers'); } catch (_) {}
       } else {
+        // Non-2xx or JSON not {ok:true} — retry, keep form filled
         waitlistHelp.textContent = 'That did not go through. Try again in a minute.';
         waitlistHelp.style.color = 'var(--color-error)';
       }
     } catch (err) {
+      // Network error — retry, keep form filled
       waitlistHelp.textContent = 'That did not go through. Try again in a minute.';
       waitlistHelp.style.color = 'var(--color-error)';
     } finally {
@@ -413,7 +427,6 @@
         sessionStorage.setItem('barabar_answers', JSON.stringify(answers));
       }
     });
-
   }
 
   // Start
