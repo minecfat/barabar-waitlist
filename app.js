@@ -10,7 +10,7 @@
   // ============================================================
   // Configuration
   // ============================================================
-  const FORM_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxDcJNZMDV0thLn0KxU3OwWC_hPkwOlTA74-NMXQA50wryQcwuF7vkjK30j1Cx6x1B4hQ/exec';
+  const FORM_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwDgGDHuB-LyFUUsShIRIQMqgNPkUchmk_YXtiNiGTdTX-n0nnaKyE1tYwFGgKnHXvStw/exec';
 
   // Questionnaire configuration
   const QUESTIONS = [
@@ -317,20 +317,32 @@
     params.append('website', ''); // honeypot
 
     try {
-      // mode: 'no-cors' means we can't read the response, so treat resolve as success
-      await fetch(FORM_ENDPOINT, {
+      // No no-cors: read JSON response, require ok:true
+      const res = await fetch(FORM_ENDPOINT, {
         method: 'POST',
-        mode: 'no-cors',
+        redirect: 'follow',
         body: params,
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
       });
-      // If fetch resolves (no network error), assume success
-      waitlistHelp.textContent = `Thanks. The invite goes to ${email}.`;
-      waitlistHelp.style.color = 'var(--color-success)';
-      waitlistForm.reset();
-      wlSubmit.hidden = true;
+      let ok = false;
+      try {
+        const data = await res.json();
+        ok = data?.ok === true;
+      } catch {
+        ok = false;
+      }
+      if (ok) {
+        waitlistHelp.textContent = `Thanks. The invite goes to ${email}.`;
+        waitlistHelp.style.color = 'var(--color-success)';
+        waitlistForm.reset();
+        wlSubmit.hidden = true;
+      } else {
+        // Non-2xx or JSON not {ok:true} — retry, keep form filled
+        waitlistHelp.textContent = 'That did not go through. Try again in a minute.';
+        waitlistHelp.style.color = 'var(--color-error)';
+      }
     } catch (err) {
-      // Network error — show retry message, keep form filled
+      // Network error — retry, keep form filled
       waitlistHelp.textContent = 'That did not go through. Try again in a minute.';
       waitlistHelp.style.color = 'var(--color-error)';
     } finally {
