@@ -461,6 +461,22 @@ h1, h2, h3 {
   }
 }
 
+/* Honeypot - visually hidden but in DOM for bots */
+.hp {
+  position: absolute;
+  left: -9999px;
+  top: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.hp input {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: none;
+}
+
 /* Skip link */
 .skip {
   position: absolute;

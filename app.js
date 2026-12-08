@@ -97,7 +97,8 @@
     e.preventDefault();
 
     // Honeypot check (client-side fast fail)
-    if ($('#honeypot', waitlistForm).checked) {
+    // Honeypot is a hidden text input - if it has a value, it's a bot
+    if ($('#website', waitlistForm).value.trim() !== '') {
       waitlistHelp.textContent = 'Something went wrong. Please try again.';
       waitlistHelp.style.color = 'var(--color-error)';
       return;

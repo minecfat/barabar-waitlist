@@ -92,7 +92,10 @@
         </div>
 
         <form class="signup waitlist-form" id="waitlist-form" novalidate>
-          <input type="checkbox" name="honeypot" id="honeypot" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">
+          <div class="hp" aria-hidden="true">
+            <label for="website">Website</label>
+            <input type="text" name="honeypot" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          </div>
 
           <div class="signup__field">
             <label for="wl-email" class="signup__label">Email address</label>
