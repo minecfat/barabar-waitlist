@@ -10,6 +10,9 @@
   // Configuration
   // ============================================================
   const API_BASE = '/.netlify/functions/waitlist';
+  // Fallback: direct Apps Script endpoint (used if Netlify Function unavailable)
+  const FALLBACK_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwDgGDHuB-LyFUUsShIRIQMqgNPkUchmk_YXtiNiGTdTX-n0nnaKyE1tYwFGgKnHXvStw/exec';
+  let useFallback = false;
 
   // ============================================================
   // State
@@ -42,9 +45,11 @@
       const data = await res.json();
       csrfToken = data.csrfToken;
       sessionId = res.headers.get('X-Session-ID');
+      useFallback = false;
       return true;
     } catch (err) {
-      console.error('CSRF token fetch failed:', err);
+      console.warn('CSRF token fetch failed, using fallback:', err);
+      useFallback = true;
       return false;
     }
   }
@@ -56,6 +61,30 @@
       'Content-Type': 'application/json',
       'X-CSRF-Token': csrfToken || '',
       'X-Session-ID': sessionId || ''
+    };
+  }
+
+  function getSubmitEndpoint() {
+    return useFallback ? FALLBACK_ENDPOINT : `${API_BASE}/submit`;
+  }
+
+  function getSubmitOptions(payload) {
+    if (useFallback) {
+      // Direct to Apps Script: URLSearchParams, no CSRF
+      const params = new URLSearchParams();
+      Object.entries(payload).forEach(([k, v]) => params.append(k, v));
+      return {
+        method: 'POST',
+        redirect: 'follow',
+        body: params,
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+      };
+    }
+    // Via Netlify Function: JSON, with CSRF
+    return {
+      method: 'POST',
+      headers: setAuthHeaders(),
+      body: JSON.stringify(payload)
     };
   }
 
@@ -105,20 +134,20 @@
       return;
     }
 
-    // Ensure we have CSRF token
-    if (!csrfToken) {
+    // Ensure we have CSRF token (unless using fallback)
+    if (!useFallback && !csrfToken) {
       const gotToken = await fetchCSRFToken();
       if (!gotToken) {
-        waitlistHelp.textContent = 'Security token unavailable. Please refresh and try again.';
-        waitlistHelp.style.color = 'var(--color-error)';
-        return;
+        waitlistHelp.textContent = 'Security service unavailable. Submitting directly…';
+        waitlistHelp.style.color = 'var(--color-muted)';
+        // Continue anyway - will use fallback
       }
     }
 
     // Disable submit
     wlSubmit.disabled = true;
     wlSubmit.setAttribute('aria-busy', 'true');
-    wlSubmit.textContent = 'Joining…';
+    wlSubmit.textContent = useFallback ? 'Joining (direct)…' : 'Joining…';
     waitlistHelp.textContent = '';
 
     // Build payload
@@ -133,11 +162,7 @@
     };
 
     try {
-      const res = await fetch(`${API_BASE}/submit`, {
-        method: 'POST',
-        headers: setAuthHeaders(),
-        body: JSON.stringify(payload)
-      });
+      const res = await fetch(getSubmitEndpoint(), getSubmitOptions(payload));
 
       let ok = false;
       let errorMsg = 'That did not go through. Try again in a minute.';
@@ -149,12 +174,12 @@
         ok = res.ok;
       }
 
-      // Handle rate limit
-      if (res.status === 429) {
+      // Handle rate limit (only applies to Netlify Function path)
+      if (!useFallback && res.status === 429) {
         const retryAfter = res.headers.get('Retry-After') || '60';
         waitlistHelp.textContent = `Too many attempts. Please wait ${retryAfter} seconds.`;
         waitlistHelp.style.color = 'var(--color-error)';
-      } else if (res.status === 403) {
+      } else if (!useFallback && res.status === 403) {
         // CSRF expired, try to refresh once
         waitlistHelp.textContent = 'Session expired. Please refresh the page.';
         waitlistHelp.style.color = 'var(--color-error)';
