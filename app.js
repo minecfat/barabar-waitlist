@@ -10,7 +10,7 @@
   // ============================================================
   // Configuration
   // ============================================================
-  const FORM_ENDPOINT = 'PASTE_ENDPOINT_HERE'; // Replace with your actual endpoint
+  const FORM_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxDcJNZMDV0thLn0KxU3OwWC_hPkwOlTA74-NMXQA50wryQcwuF7vkjK30j1Cx6x1B4hQ/exec';
 
   // Questionnaire configuration
   const QUESTIONS = [
@@ -306,35 +306,31 @@
     wlSubmit.textContent = 'Joining…';
     waitlistHelp.textContent = '';
 
-    const formData = new FormData();
-    formData.append('email', email);
-    formData.append('city', city);
-    formData.append('passed', 'true');
-    if (identity) formData.append('identity', identity);
+    // Build URLSearchParams with exact fields required
+    const params = new URLSearchParams();
+    params.append('email', email);
+    params.append('city', city);
+    params.append('identity', identity);
+    params.append('passed', 'true');
+    params.append('adult', 'true');
+    params.append('consent', 'true');
+    params.append('website', ''); // honeypot
 
     try {
-      if (!FORM_ENDPOINT || FORM_ENDPOINT === 'PASTE_ENDPOINT_HERE') {
-        // No endpoint configured — demo mode
-        await new Promise(r => setTimeout(r, 800));
-        waitlistHelp.textContent = 'Nothing was sent: this form is not connected yet. Replace FORM_ENDPOINT in app.js.';
-        waitlistHelp.style.color = 'var(--color-muted)';
-      } else {
-        const res = await fetch(FORM_ENDPOINT, {
-          method: 'POST',
-          body: formData,
-          headers: { 'Accept': 'application/json' }
-        });
-        if (res.ok) {
-          waitlistHelp.textContent = `Thanks. The invite goes to ${email}.`;
-          waitlistHelp.style.color = 'var(--color-success)';
-          waitlistForm.reset();
-          wlSubmit.hidden = true;
-        } else {
-          waitlistHelp.textContent = 'That did not go through. Try again in a minute.';
-          waitlistHelp.style.color = 'var(--color-error)';
-        }
-      }
+      // mode: 'no-cors' means we can't read the response, so treat resolve as success
+      await fetch(FORM_ENDPOINT, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: params,
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+      });
+      // If fetch resolves (no network error), assume success
+      waitlistHelp.textContent = `Thanks. The invite goes to ${email}.`;
+      waitlistHelp.style.color = 'var(--color-success)';
+      waitlistForm.reset();
+      wlSubmit.hidden = true;
     } catch (err) {
+      // Network error — show retry message, keep form filled
       waitlistHelp.textContent = 'That did not go through. Try again in a minute.';
       waitlistHelp.style.color = 'var(--color-error)';
     } finally {
